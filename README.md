@@ -16,5 +16,7 @@ Escolha o tênis e a IA monta o look com as roupas que você já tem.
 Banco, login e fotos ficam no Supabase, com RLS: cada pessoa só acessa o que é dela.
 Limite de IA por dia: 80 chamadas por pessoa e 600 no total (função `consumir_ia`).
 
+Teste rápido da IA: abra `/api/saude`. Mostra modelo e tempo de resposta (resultado guardado por 5 minutos).
+
 ## Licença
 AGPL-3.0, por causa da biblioteca `@imgly/background-removal`.

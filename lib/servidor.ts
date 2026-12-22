@@ -32,38 +32,62 @@ export function responderErro(e: unknown) {
 
 type Parte = { text: string } | { inlineData: { mimeType: string; data: string } };
 
+type Tarefa = "leitura" | "looks";
+
+// O primeiro responde; o segundo entra se o primeiro demorar ou falhar.
+const MODELOS: Record<Tarefa, { modelo: string; raciocinio: string }[]> = {
+  leitura: [{ modelo: "gemini-3.5-flash-lite", raciocinio: "minimal" }, { modelo: "gemini-3.6-flash", raciocinio: "minimal" }],
+  looks: [{ modelo: "gemini-3.6-flash", raciocinio: "low" }, { modelo: "gemini-3.5-flash-lite", raciocinio: "low" }],
+};
+const ESPERA_MS = 24_000; // duas tentativas cabem nos 60 s da função
+
 /** Pede ao Gemini uma resposta em JSON que siga o schema. */
-export async function gemini<T>(partes: Parte[], schema: object): Promise<T> {
-  const chave = process.env.GEMINI_API_KEY;
+export async function gemini<T>(tarefa: Tarefa, partes: Parte[], schema: object): Promise<{ dados: T; modelo: string; ms: number }> {
+  const chave = process.env.GEMINI_API_KEY?.trim();
   if (!chave) throw new ErroApi(503, "Falta configurar a chave GEMINI_API_KEY na Vercel e publicar de novo.");
-  const modelo = process.env.GEMINI_MODEL || "gemini-3.6-flash";
   const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
+  let ultimo = new ErroApi(502, "A IA está fora do ar agora. Tente de novo em instantes.");
 
-  const pedir = (generationConfig: object) =>
-    fetch(`${base}/v1beta/models/${modelo}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
-      body: JSON.stringify({ contents: [{ role: "user", parts: partes }], generationConfig }),
-      signal: AbortSignal.timeout(50_000),
-    });
-
-  let r: Response;
-  try {
-    r = await pedir({ responseFormat: { text: { mimeType: "application/json", schema } } });
-    // Modelos mais antigos só aceitam o formato anterior de saída estruturada.
-    if (r.status === 400) r = await pedir({ responseMimeType: "application/json", responseJsonSchema: schema });
-  } catch {
-    throw new ErroApi(504, "A IA demorou demais para responder. Tente de novo.");
+  for (const { modelo, raciocinio } of MODELOS[tarefa]) {
+    const inicio = Date.now();
+    const sinal = AbortSignal.timeout(ESPERA_MS);
+    const pedir = (formato: object) =>
+      fetch(`${base}/v1beta/models/${modelo}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: partes }],
+          generationConfig: { ...formato, thinkingConfig: { thinkingLevel: raciocinio } },
+        }),
+        signal: sinal,
+      });
+    const registrar = (resultado: string) => console.log(`gemini ${tarefa} ${modelo} ${Date.now() - inicio}ms ${resultado}`);
+    try {
+      let r = await pedir({ responseFormat: { text: { mimeType: "application/json", schema } } });
+      if (r.status === 400) {
+        registrar(`400 no formato novo: ${(await r.text()).slice(0, 300)}`);
+        r = await pedir({ responseMimeType: "application/json", responseJsonSchema: schema });
+      }
+      if (!r.ok) {
+        registrar(`${r.status}: ${(await r.text()).slice(0, 500)}`);
+        ultimo = r.status === 429 ? new ErroApi(429, "O Google limitou as chamadas da sua chave agora. Espere um minuto e tente de novo.")
+          : [400, 401, 403].includes(r.status) ? new ErroApi(502, "O Google recusou o pedido. Confira a GEMINI_API_KEY na Vercel.")
+          : new ErroApi(502, "A IA está fora do ar agora. Tente de novo em instantes.");
+        continue;
+      }
+      const json = await r.json();
+      const texto = (json.candidates?.[0]?.content?.parts ?? [])
+        .filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? "").join("");
+      const dados = JSON.parse(texto) as T;
+      registrar("ok");
+      return { dados, modelo, ms: Date.now() - inicio };
+    } catch (e) {
+      const demorou = sinal.aborted;
+      registrar(demorou ? "passou do tempo" : `falhou: ${e}`);
+      ultimo = demorou ? new ErroApi(504, "A IA demorou demais para responder. Tente de novo.")
+        : e instanceof SyntaxError ? new ErroApi(502, "A IA respondeu fora do formato. Tente de novo.")
+        : new ErroApi(502, "Não deu para falar com a IA agora. Tente de novo.");
+    }
   }
-  if (!r.ok) {
-    console.error("gemini", r.status, (await r.text()).slice(0, 600));
-    if (r.status === 429) throw new ErroApi(429, "O Google limitou as chamadas agora. Espere um minuto e tente de novo.");
-    if ([400, 401, 403].includes(r.status)) throw new ErroApi(502, "O Google recusou o pedido. Confira a GEMINI_API_KEY na Vercel.");
-    throw new ErroApi(502, "A IA está fora do ar agora. Tente de novo em instantes.");
-  }
-  const json = await r.json();
-  const texto = (json.candidates?.[0]?.content?.parts ?? [])
-    .filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? "").join("");
-  try { return JSON.parse(texto) as T; }
-  catch { throw new ErroApi(502, "A IA respondeu fora do formato. Tente de novo."); }
+  throw ultimo;
 }

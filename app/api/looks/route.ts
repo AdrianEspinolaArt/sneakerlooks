@@ -79,7 +79,7 @@ Regras:
 - Escreva em português do Brasil, direto, sem citar códigos no título nem no motivo.`;
 
     await gastarCota(db);
-    const { looks } = await gemini<{ looks: Sugestao[] }>([{ text: pedido }], schema);
+    const { dados: { looks } } = await gemini<{ looks: Sugestao[] }>("looks", [{ text: pedido }], schema);
 
     const vistos = new Set<string>();
     const validos = (Array.isArray(looks) ? looks : []).map((l) => {

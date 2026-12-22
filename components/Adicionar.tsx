@@ -7,7 +7,7 @@ import CamposFicha from "./CamposFicha";
 
 type Rascunho = {
   id: string; etapa: "fila" | "recorte" | "leitura" | "pronta" | "salvando" | "falhou";
-  original?: Blob; recorte?: Blob; usarOriginal: boolean; url?: string; pct?: number; ficha: Ficha; aviso?: string;
+  original?: Blob; recorte?: Blob; usarOriginal: boolean; url?: string; pct?: number; semFicha?: boolean; ficha: Ficha; aviso?: string;
 };
 
 export default function Adicionar({ uid, recarregar }: { uid: string; recarregar: () => Promise<void> }) {
@@ -38,12 +38,16 @@ export default function Adicionar({ uid, recarregar }: { uid: string; recarregar
     catch (e) { console.error(e); avisos.push("Não deu para tirar o fundo, então ficou a foto original. Um fundo liso e mais luz ajudam."); }
     mudar(id, { etapa: "leitura", recorte, usarOriginal: !recorte, ...(recorte ? { url: URL.createObjectURL(recorte) } : {}) });
 
+    await ler(id, recorte ?? original, avisos.join(" "));
+  }
+
+  async function ler(id: string, foto: Blob, avisoAntes = "") {
+    mudar(id, { etapa: "leitura", semFicha: false });
     try {
-      const ficha = await chamarApi<Ficha>("/api/analisar", { imagem: await paraIA(recorte ?? original) });
-      mudar(id, { etapa: "pronta", ficha, aviso: avisos.join(" ") });
+      const ficha = await chamarApi<Ficha>("/api/analisar", { imagem: await paraIA(foto) });
+      mudar(id, { etapa: "pronta", ficha, aviso: avisoAntes });
     } catch (e) {
-      avisos.push(`${(e as Error).message} Você pode preencher a ficha à mão.`);
-      mudar(id, { etapa: "pronta", aviso: avisos.join(" ") });
+      mudar(id, { etapa: "pronta", semFicha: true, aviso: `${avisoAntes} ${(e as Error).message} Você também pode preencher a ficha à mão.`.trim() });
     }
   }
 
@@ -89,6 +93,7 @@ export default function Adicionar({ uid, recarregar }: { uid: string; recarregar
                 <form className="pilha" onSubmit={(e) => salvar(e, i)}>
                   <h2>Confira a ficha</h2>
                   {i.aviso && <p className="aviso erro" role="alert">{i.aviso}</p>}
+                  {i.semFicha && <div><button type="button" className="btn vazado" onClick={() => ler(i.id, (i.recorte ?? i.original)!)}>Ler a peça de novo</button></div>}
                   <CamposFicha ficha={i.ficha} mudar={(ficha) => mudar(i.id, { ficha })} />
                   <div className="linha">
                     <button className="btn" disabled={i.etapa === "salvando" || !i.ficha.nome.trim()}>{i.etapa === "salvando" ? "Salvando..." : "Salvar no acervo"}</button>

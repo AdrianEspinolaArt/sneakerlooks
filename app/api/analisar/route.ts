@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     const { imagem } = await req.json().catch(() => ({}));
     if (typeof imagem !== "string" || !imagem || imagem.length > 2_000_000) throw new ErroApi(400, "Foto inválida ou grande demais.");
     await gastarCota(db);
-    const f = await gemini<Ficha>([{ inlineData: { mimeType: "image/jpeg", data: imagem } }, { text: PEDIDO }], schema);
+    const { dados: f } = await gemini<Ficha>("leitura", [{ inlineData: { mimeType: "image/jpeg", data: imagem } }, { text: PEDIDO }], schema);
     const categoria: Categoria = f.categoria in CATEGORIAS ? f.categoria : "acessorio";
     const ficha: Ficha = {
       nome: txt(f.nome, 80) || CATEGORIAS[categoria],
