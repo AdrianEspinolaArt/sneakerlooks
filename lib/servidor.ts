@@ -34,23 +34,39 @@ type Parte = { text: string } | { inlineData: { mimeType: string; data: string }
 
 type Tarefa = "leitura" | "looks";
 
-// O primeiro responde; o segundo entra se o primeiro demorar ou falhar.
+// Em ordem de preferência. Se um estiver lotado, passa para o próximo e depois recomeça a lista.
 const MODELOS: Record<Tarefa, { modelo: string; raciocinio: string }[]> = {
-  leitura: [{ modelo: "gemini-3.5-flash-lite", raciocinio: "minimal" }, { modelo: "gemini-3.6-flash", raciocinio: "minimal" }],
-  looks: [{ modelo: "gemini-3.8-flash", raciocinio: "low" }, { modelo: "gemini-3.5-flash-lite", raciocinio: "low" }],
+  leitura: [
+    { modelo: "gemini-3.5-flash-lite", raciocinio: "minimal" },
+    { modelo: "gemini-3.1-flash-lite", raciocinio: "minimal" },
+    { modelo: "gemini-3.8-flash", raciocinio: "low" },
+  ],
+  looks: [
+    { modelo: "gemini-3.8-flash", raciocinio: "low" },
+    { modelo: "gemini-3.5-flash-lite", raciocinio: "low" },
+    { modelo: "gemini-3.6-flash", raciocinio: "low" },
+  ],
 };
-const ESPERA_MS = 24_000; // duas tentativas cabem nos 60 s da função
+const TOTAL_MS = 52_000; // a função da Vercel tem 60 s
+const POR_TENTATIVA_MS = 18_000;
+const RODADAS = 3;
 
 /** Pede ao Gemini uma resposta em JSON que siga o schema. */
-export async function gemini<T>(tarefa: Tarefa, partes: Parte[], schema: object, modelos = MODELOS[tarefa]): Promise<{ dados: T; modelo: string; ms: number }> {
+export async function gemini<T>(tarefa: Tarefa, partes: Parte[], schema: object): Promise<{ dados: T; modelo: string; tentativas: number; ms: number }> {
   const chave = process.env.GEMINI_API_KEY?.trim();
   if (!chave) throw new ErroApi(503, "Falta configurar a chave GEMINI_API_KEY na Vercel e publicar de novo.");
   const base = process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com";
-  let ultimo = new ErroApi(502, "A IA está fora do ar agora. Tente de novo em instantes.");
+  const LOTADO = "A IA do Google está sobrecarregada agora. Espere um minuto e tente de novo.";
+  let ultimo = new ErroApi(503, LOTADO);
+  const comeco = Date.now();
+  const tentativas = Array.from({ length: RODADAS }, () => MODELOS[tarefa]).flat();
 
-  for (const { modelo, raciocinio } of modelos) {
+  for (const [i, { modelo, raciocinio }] of tentativas.entries()) {
+    if (i && i % MODELOS[tarefa].length === 0) await new Promise((ok) => setTimeout(ok, 1500));
+    const resta = TOTAL_MS - (Date.now() - comeco);
+    if (resta < 3000) break;
     const inicio = Date.now();
-    const sinal = AbortSignal.timeout(ESPERA_MS);
+    const sinal = AbortSignal.timeout(Math.min(POR_TENTATIVA_MS, resta));
     const registrar = (resultado: string) => console.log(`gemini ${tarefa} ${modelo} ${Date.now() - inicio}ms ${resultado}`);
     try {
       const r = await fetch(`${base}/v1beta/models/${modelo}:generateContent`, {
@@ -64,9 +80,10 @@ export async function gemini<T>(tarefa: Tarefa, partes: Parte[], schema: object,
       });
       if (!r.ok) {
         registrar(`${r.status}: ${(await r.text()).slice(0, 500)}`);
+        if (r.status === 401 || r.status === 403) throw new ErroApi(502, "O Google recusou a chave. Confira a GEMINI_API_KEY na Vercel.");
         ultimo = r.status === 429 ? new ErroApi(429, "O Google limitou as chamadas da sua chave agora. Espere um minuto e tente de novo.")
-          : [400, 401, 403].includes(r.status) ? new ErroApi(502, "O Google recusou o pedido. Confira a GEMINI_API_KEY na Vercel.")
-          : new ErroApi(502, "A IA está fora do ar agora. Tente de novo em instantes.");
+          : r.status === 400 ? new ErroApi(502, "O Google não aceitou o pedido. Confira a GEMINI_API_KEY na Vercel.")
+          : new ErroApi(503, LOTADO);
         continue;
       }
       const json = await r.json();
@@ -74,8 +91,9 @@ export async function gemini<T>(tarefa: Tarefa, partes: Parte[], schema: object,
         .filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text ?? "").join("");
       const dados = JSON.parse(texto) as T;
       registrar("ok");
-      return { dados, modelo, ms: Date.now() - inicio };
+      return { dados, modelo, tentativas: i + 1, ms: Date.now() - comeco };
     } catch (e) {
+      if (e instanceof ErroApi) throw e;
       const demorou = sinal.aborted;
       registrar(demorou ? "passou do tempo" : `falhou: ${e}`);
       ultimo = demorou ? new ErroApi(504, "A IA demorou demais para responder. Tente de novo.")
