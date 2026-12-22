@@ -11,7 +11,9 @@ export const MIUDOS: Categoria[] = ["oculos", "relogio", "anel", "pulseira", "ac
 /** Máximo de peças do mesmo tipo em um look. */
 export const MAXIMO: Partial<Record<Categoria, number>> = { bone: 1, oculos: 1, relogio: 1, anel: 2, pulseira: 2, acessorio: 2 };
 export const CLIMAS = ["calor", "ameno", "frio"] as const;
-export const OCASIOES = ["Rolê", "Trabalho", "Encontro", "Dia a dia", "Festa"] as const;
+export const OCASIOES = ["Rolê", "Trabalho", "Encontro", "Dia a dia", "Festa", "Academia", "Corrida"] as const;
+/** Aqui função vem antes de estilo, e o nível de arrumação é sempre 1. */
+export const OCASIOES_ESPORTE: readonly string[] = ["Academia", "Corrida"];
 export const FORMALIDADE = ["Bem largado", "Casual", "Casual arrumado", "Social leve", "Social"];
 
 export type Ficha = {
@@ -25,7 +27,7 @@ export type Ocasiao = (typeof OCASIOES)[number];
 export type Perfil = { estilos: string[]; niveis: Partial<Record<Ocasiao, number>>; sobre: string; nao_misturar_marcas: boolean };
 export const ESTILOS = ["Casual", "Streetwear", "Minimalista", "Esportivo", "Social", "Skate", "Vintage", "Alternativo"] as const;
 /** Nível de arrumação por ocasião, na mesma escala de 1 a 5 da ficha das peças. */
-export const NIVEIS_PADRAO: Record<Ocasiao, number> = { "Rolê": 2, Trabalho: 3, Encontro: 3, "Dia a dia": 2, Festa: 3 };
+export const NIVEIS_PADRAO: Record<Ocasiao, number> = { "Rolê": 2, Trabalho: 3, Encontro: 3, "Dia a dia": 2, Festa: 3, Academia: 1, Corrida: 1 };
 export const PERFIL_PADRAO: Perfil = { estilos: [], niveis: NIVEIS_PADRAO, sobre: "", nao_misturar_marcas: true };
 export type Feedback = "curti" | "nada_a_ver" | "usei";
 export type Look = {

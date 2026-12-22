@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { ESTILOS, FORMALIDADE, NIVEIS_PADRAO, OCASIOES, PERFIL_PADRAO, type Perfil } from "@/lib/tipos";
+import { ESTILOS, FORMALIDADE, NIVEIS_PADRAO, OCASIOES, OCASIOES_ESPORTE, PERFIL_PADRAO, type Perfil } from "@/lib/tipos";
 
 export default function PerfilTela() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
@@ -37,7 +37,7 @@ export default function PerfilTela() {
             ))}</div>
           </fieldset>
           <fieldset><legend>Quanto se arruma em cada ocasião</legend>
-            <div className="ficha">{OCASIOES.map((o) => (
+            <div className="ficha">{OCASIOES.filter((o) => !OCASIOES_ESPORTE.includes(o)).map((o) => (
               <label className="campo" key={o}>{o}
                 <select value={perfil.niveis[o]} onChange={(e) => mudar({ niveis: { ...perfil.niveis, [o]: Number(e.target.value) } })}>
                   {FORMALIDADE.map((r, i) => <option key={r} value={i + 1}>{r}</option>)}

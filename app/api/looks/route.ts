@@ -1,6 +1,6 @@
 import { autenticar, ErroApi, gastarCota, gemini, responderErro } from "@/lib/servidor";
 import { grupoEsportivo } from "@/lib/marcas";
-import { CLIMAS, diasParada, FORMALIDADE, MAXIMO, MOTIVOS, NIVEIS_PADRAO, OCASIOES, PARTE_DE_BAIXO, PARTE_DE_CIMA, PERFIL_PADRAO, type Look, type Motivo, type Ocasiao, type Peca, type Perfil } from "@/lib/tipos";
+import { CLIMAS, diasParada, FORMALIDADE, MAXIMO, MOTIVOS, NIVEIS_PADRAO, OCASIOES, OCASIOES_ESPORTE, PARTE_DE_BAIXO, PARTE_DE_CIMA, PERFIL_PADRAO, type Look, type Motivo, type Ocasiao, type Peca, type Perfil } from "@/lib/tipos";
 
 export const maxDuration = 60;
 
@@ -21,6 +21,16 @@ const schema = {
     },
   },
   required: ["looks"],
+};
+
+const FUNCAO = `- É treino: função manda mais que estilo, cor e que usar peça parada. Prefira tecido leve que seca rápido (poliéster, dry fit, mesh, nylon). Evite algodão pesado, jeans, sarja, camurça e couro.
+- Se faltar roupa de treino no acervo, use a mais próxima e diga no motivo o que falta.`;
+const ESPORTE = {
+  Academia: `${FUNCAO}
+- Academia pede liberdade de movimento: shorts ou jogger, nada que prenda em aparelho. Tênis de sola firme e reta serve bem para musculação.`,
+  Corrida: `${FUNCAO}
+- Corrida pede peça leve e que não balance: shorts ou calça justa, nunca cargo ou baggy se houver opção.
+- Se o tênis não for de corrida, comece o motivo com "Este tênis não é de corrida." e sugira usar outro para correr.`,
 };
 
 type Sugestao = { titulo: string; motivo: string; pecas: string[] };
@@ -44,11 +54,14 @@ export async function POST(req: Request) {
     if (!tenis) throw new ErroApi(404, "Esse tênis não está no seu acervo.");
 
     const perfil: Perfil = { ...PERFIL_PADRAO, ...(salvo ?? {}) };
-    const nivel = Math.min(5, Math.max(1, Number(perfil.niveis?.[ocasiao]) || NIVEIS_PADRAO[ocasiao]));
+    const esporte = OCASIOES_ESPORTE.includes(ocasiao);
+    const nivel = esporte ? 1 : Math.min(5, Math.max(1, Number(perfil.niveis?.[ocasiao]) || NIVEIS_PADRAO[ocasiao]));
 
     // Tênis de marca esportiva: peças de marca rival nem chegam na IA.
     const marcaTenis = perfil.nao_misturar_marcas ? grupoEsportivo(tenis) : null;
-    const todasRoupas = acervo.filter((p) => p.categoria !== "tenis");
+    // Em treino, anel, pulseira, corrente e relógio social ficam de fora.
+    const serveNoTreino = (p: Peca) => !["anel", "pulseira", "acessorio"].includes(p.categoria) && !(p.categoria === "relogio" && p.formalidade > 2);
+    const todasRoupas = acervo.filter((p) => p.categoria !== "tenis" && (!esporte || serveNoTreino(p)));
     const roupas = todasRoupas.filter((p) => { const g = grupoEsportivo(p); return !marcaTenis || !g || g === marcaTenis; });
     const fecha = (l: Peca[]) => l.some((p) => PARTE_DE_CIMA.includes(p.categoria)) && l.some((p) => PARTE_DE_BAIXO.includes(p.categoria));
     if (fecha(todasRoupas) && !fecha(roupas))
@@ -92,7 +105,7 @@ Regras:
 - Varie os acessórios entre os looks quando o acervo permitir. Óculos de sol pede programa de dia. Metal de relógio, anel e pulseira deve conversar entre si.
 - Moletom ou jaqueta por cima de camiseta só se o clima pedir.
 - O nível de arrumação manda mais que o estilo: prefira peças com formalidade próxima de ${nivel}. Se o acervo não tiver, use o que chega mais perto e diga no motivo o que falta.
-- Siga os estilos do cliente. Não force streetwear em quem não pediu.
+${esporte ? ESPORTE[ocasiao as "Academia" | "Corrida"] : "- Siga os estilos do cliente. Não force streetwear em quem não pediu."}
 ${perfil.nao_misturar_marcas ? "- Nunca misture marcas esportivas concorrentes no mesmo look (Nike e Jordan são a mesma casa). Peça sem marca aparente combina com todas.\n" : ""}- Pense em proporção (volume em cima e embaixo, barra da calça com o cano do tênis) e em repetir ou contrastar as cores do tênis.
 - Sempre que couber, use em cada look ao menos uma peça das paradas.
 - Não repita combinação de que a pessoa não gostou.
