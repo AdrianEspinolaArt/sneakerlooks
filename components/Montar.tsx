@@ -17,7 +17,7 @@ export function tempoParada(p: Peca) {
 export default function Montar({ pecas, fotos, recarregar, adicionar }: Props) {
   const tenis = pecas.filter((p) => p.categoria === "tenis");
   const [id, setId] = useState(tenis[0]?.id);
-  const [ocasiao, setOcasiao] = useState<(typeof OCASIOES)[number]>("Rolê");
+  const [ocasiao, setOcasiao] = useState<(typeof OCASIOES)[number]>(() => ([0, 6].includes(new Date().getDay()) ? "Rolê" : "Trabalho"));
   const [clima, setClima] = useState<(typeof CLIMAS)[number]>("ameno");
   const [looks, setLooks] = useState<Look[]>([]);
   const [indo, setIndo] = useState(false);
@@ -70,7 +70,7 @@ export default function Montar({ pecas, fotos, recarregar, adicionar }: Props) {
       {erro && <p className="aviso erro" role="alert">{erro}</p>}
       <section ref={resultado} className="looks" aria-live="polite">
         {looks.map((l) => <CartaoLook key={l.id} look={l} pecas={pecas} fotos={fotos} recarregar={recarregar}
-          aoVotar={(f) => setLooks((ls) => ls.map((x) => (x.id === l.id ? { ...x, feedback: f } : x)))} />)}
+          aoVotar={(m) => setLooks((ls) => ls.map((x) => (x.id === l.id ? { ...x, ...m } : x)))} />)}
       </section>
     </div>
   );

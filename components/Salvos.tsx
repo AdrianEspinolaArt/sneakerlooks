@@ -11,7 +11,7 @@ export default function Salvos({ pecas, fotos, recarregar }: Props) {
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
-    supabase.from("looks").select("id, tenis_id, titulo, motivo, ocasiao, feedback, look_pecas(peca_id)")
+    supabase.from("looks").select("id, tenis_id, titulo, motivo, ocasiao, feedback, motivo_feedback, look_pecas(peca_id)")
       .in("feedback", ["curti", "usei"]).order("created_at", { ascending: false }).limit(60)
       .then(({ data, error }) => {
         if (error) return setErro(true);
@@ -26,7 +26,7 @@ export default function Salvos({ pecas, fotos, recarregar }: Props) {
       {looks?.length === 0 && <p>Marque Curti ou Usei hoje em um look e ele fica guardado aqui.</p>}
       <div className="looks">
         {looks?.map((l) => <CartaoLook key={l.id} look={l} pecas={pecas} fotos={fotos} recarregar={recarregar}
-          aoVotar={(f) => setLooks((ls) => ls!.map((x) => (x.id === l.id ? { ...x, feedback: f } : x)))} />)}
+          aoVotar={(m) => setLooks((ls) => ls!.map((x) => (x.id === l.id ? { ...x, ...m } : x)))} />)}
       </div>
     </div>
   );

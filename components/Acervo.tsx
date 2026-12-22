@@ -42,8 +42,8 @@ export default function Acervo({ pecas, fotos, recarregar, adicionar }: Props) {
 function Editar({ peca, fechar, recarregar }: { peca: Peca; fechar: () => void; recarregar: () => Promise<void> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [ficha, setFicha] = useState<Ficha>(() => {
-    const { nome, categoria, cor_principal, cor_secundaria, estampa, tecido, caimento, formalidade, clima } = peca;
-    return { nome, categoria, cor_principal, cor_secundaria, estampa, tecido, caimento, formalidade, clima };
+    const { nome, marca, categoria, cor_principal, cor_secundaria, estampa, tecido, caimento, formalidade, clima } = peca;
+    return { nome, marca, categoria, cor_principal, cor_secundaria, estampa, tecido, caimento, formalidade, clima };
   });
   const [confirmar, setConfirmar] = useState(false);
   const [indo, setIndo] = useState(false);

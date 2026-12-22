@@ -5,7 +5,7 @@
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--concreto); color: var(--tinta); -webkit-text-size-adjust: 100%; }
 body { font: 400 1rem/1.45 "Archivo Variable", sans-serif; min-height: 100dvh; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .45; }
 :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
@@ -19,7 +19,7 @@ h2 { font-size: 1.35rem; }
 .marca { font-size: 1.05rem; }
 .texto { background: none; border: 0; padding: .6rem 0; text-decoration: underline; text-underline-offset: 3px; }
 .abas { position: fixed; inset: auto 0 0; z-index: 5; display: flex; background: var(--tinta); padding-bottom: env(safe-area-inset-bottom); }
-.abas button { flex: 1; min-height: 60px; border: 0; background: none; color: #fff; font-weight: 500; }
+.abas button { flex: 1; min-height: 60px; border: 0; background: none; color: #fff; font-weight: 500; padding: 0 2px; font-size: clamp(.82rem, 3.7vw, 1rem); }
 .abas button[aria-current] { background: var(--azul); font-weight: 700; }
 
 .btn { min-height: 52px; padding: .8rem 1.4rem; border: 2px solid var(--tinta); background: var(--tinta); color: #fff; font-weight: 700; }
@@ -35,7 +35,7 @@ h2 { font-size: 1.35rem; }
 .entrada { min-height: 100dvh; display: grid; align-content: center; gap: 1.6rem; max-width: 460px; margin: 0 auto; padding: 1.5rem; }
 .entrada h1 { font-size: clamp(2.5rem, 12vw, 3.6rem); }
 .campo { display: grid; gap: .3rem; font-weight: 600; min-width: 0; }
-.campo input, .campo select { width: 100%; min-height: 48px; padding: .6rem .7rem; border: 2px solid var(--tinta); border-radius: 0; background: var(--papel); font-weight: 400; }
+.campo input, .campo select, .campo textarea { width: 100%; min-height: 48px; padding: .6rem .7rem; border: 2px solid var(--tinta); border-radius: 0; background: var(--papel); font-weight: 400; }
 
 /* Palco: o tênis em tamanho de vitrine, apoiado na prateleira */
 .palco { margin: 0 -1rem; }
@@ -96,6 +96,6 @@ dialog::backdrop { background: rgb(0 0 0 / .6); }
 @media (min-width: 760px) {
   .rascunho { grid-template-columns: 300px 1fr; } .rascunho .foto { height: auto; max-height: 520px; }
   .palco { margin: 0; } .trilho button { flex-basis: 56%; } .trilho button:first-child { margin-left: 22%; } .trilho button:last-child { margin-right: 22%; }
-  .abas { left: 50%; right: auto; bottom: 1rem; transform: translateX(-50%); width: 460px; }
+  .abas { left: 50%; right: auto; bottom: 1rem; transform: translateX(-50%); width: 540px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

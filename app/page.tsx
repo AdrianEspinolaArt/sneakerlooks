@@ -7,9 +7,10 @@ import Entrada from "@/components/Entrada";
 import Montar from "@/components/Montar";
 import Acervo from "@/components/Acervo";
 import Adicionar from "@/components/Adicionar";
+import PerfilTela from "@/components/Perfil";
 import Salvos from "@/components/Salvos";
 
-const ABAS = { montar: "Montar", salvos: "Looks", acervo: "Acervo", adicionar: "Adicionar" } as const;
+const ABAS = { montar: "Montar", salvos: "Looks", acervo: "Acervo", adicionar: "Adicionar", perfil: "Perfil" } as const;
 type Aba = keyof typeof ABAS;
 
 export default function Pagina() {
@@ -59,6 +60,7 @@ export default function Pagina() {
           {aba === "montar" && <Montar {...props} adicionar={() => irPara("adicionar")} />}
           {aba === "salvos" && <Salvos {...props} />}
           {aba === "acervo" && <Acervo {...props} adicionar={() => irPara("adicionar")} />}
+          {aba === "perfil" && <PerfilTela />}
           {/* Fica montado para não perder fotos em andamento ao trocar de aba. */}
           <div hidden={aba !== "adicionar"}><Adicionar uid={sessao.user.id} recarregar={carregar} /></div>
         </>}

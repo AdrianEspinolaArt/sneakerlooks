@@ -2,7 +2,7 @@
 import { CATEGORIAS, CLIMAS, FORMALIDADE, type Categoria, type Ficha } from "@/lib/tipos";
 
 const TEXTOS: [keyof Ficha, string][] = [
-  ["cor_principal", "Cor principal"], ["cor_secundaria", "Outra cor"], ["estampa", "Estampa"], ["caimento", "Caimento"], ["tecido", "Tecido"],
+  ["marca", "Marca"], ["cor_principal", "Cor principal"], ["cor_secundaria", "Outra cor"], ["estampa", "Estampa"], ["caimento", "Caimento"], ["tecido", "Tecido"],
 ];
 
 export default function CamposFicha({ ficha, mudar }: { ficha: Ficha; mudar: (f: Ficha) => void }) {

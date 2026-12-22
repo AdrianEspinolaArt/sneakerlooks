@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import type { Feedback, Look, Peca } from "@/lib/tipos";
+import { MOTIVOS, type Feedback, type Look, type Motivo, type Peca } from "@/lib/tipos";
 
 const VOTOS: [Feedback, string][] = [["curti", "Curti"], ["nada_a_ver", "Nada a ver"], ["usei", "Usei hoje"]];
 
-type Props = { look: Look; pecas: Peca[]; fotos: Record<string, string>; aoVotar: (f: Feedback | null) => void; recarregar: () => void };
+type Props = { look: Look; pecas: Peca[]; fotos: Record<string, string>; aoVotar: (m: Pick<Look, "feedback" | "motivo_feedback">) => void; recarregar: () => void };
 
 export default function CartaoLook({ look, pecas, fotos, aoVotar, recarregar }: Props) {
   const [erro, setErro] = useState("");
@@ -26,7 +26,7 @@ export default function CartaoLook({ look, pecas, fotos, aoVotar, recarregar }: 
   async function votar(f: Feedback) {
     const novo = look.feedback === f ? null : f;
     setIndo(true); setErro("");
-    const { error } = await supabase.from("looks").update({ feedback: novo }).eq("id", look.id);
+    const { error } = await supabase.from("looks").update({ feedback: novo, motivo_feedback: null }).eq("id", look.id);
     if (!error && novo === "usei") {
       const hoje = new Date().toLocaleDateString("sv-SE"); // AAAA-MM-DD no fuso da pessoa
       await supabase.from("pecas").update({ ultimo_uso: hoje }).in("id", [look.tenis_id, ...look.pecas]);
@@ -34,7 +34,13 @@ export default function CartaoLook({ look, pecas, fotos, aoVotar, recarregar }: 
     }
     setIndo(false);
     if (error) setErro("Não deu para salvar sua resposta. Tente de novo.");
-    else aoVotar(novo);
+    else aoVotar({ feedback: novo, motivo_feedback: null });
+  }
+  async function explicar(m: Motivo) {
+    setErro("");
+    const { error } = await supabase.from("looks").update({ motivo_feedback: m }).eq("id", look.id);
+    if (error) setErro("Não deu para salvar o motivo. Tente de novo.");
+    else aoVotar({ feedback: "nada_a_ver", motivo_feedback: m });
   }
 
   const foto = ([p, peso]: [Peca, number]) => (
@@ -47,6 +53,12 @@ export default function CartaoLook({ look, pecas, fotos, aoVotar, recarregar }: 
         <h2>{look.titulo}</h2>
         <p>{look.motivo}</p>
         <ul>{[...roupas, ...(tenis ? [tenis] : [])].map((p) => <li key={p.id}>{p.nome}</li>)}</ul>
+        {look.feedback === "nada_a_ver" && (
+          <fieldset><legend>O que não rolou?</legend><div className="linha">
+            {(Object.keys(MOTIVOS) as Motivo[]).map((m) => (
+              <label className="op" key={m}><input type="radio" name={`motivo-${look.id}`} checked={look.motivo_feedback === m} onChange={() => explicar(m)} /><span>{MOTIVOS[m]}</span></label>
+            ))}</div></fieldset>
+        )}
         {erro && <p className="aviso erro" role="alert">{erro}</p>}
       </div>
       <div className="votos">

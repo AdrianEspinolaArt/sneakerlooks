@@ -11,17 +11,25 @@ export const OCASIOES = ["Rolê", "Trabalho", "Encontro", "Dia a dia", "Festa"] 
 export const FORMALIDADE = ["Bem largado", "Casual", "Casual arrumado", "Social leve", "Social"];
 
 export type Ficha = {
-  nome: string; categoria: Categoria; cor_principal: string; cor_secundaria: string;
+  nome: string; marca: string; categoria: Categoria; cor_principal: string; cor_secundaria: string;
   estampa: string; tecido: string; caimento: string; formalidade: number; clima: string[];
 };
 export type Peca = Ficha & { id: string; foto_path: string; ultimo_uso: string | null; created_at: string };
+export const MOTIVOS = { cores: "As cores", marcas: "As marcas", caimento: "O caimento", ocasiao: "Não é pra ocasião", estilo: "Não é meu estilo" } as const;
+export type Motivo = keyof typeof MOTIVOS;
+export type Ocasiao = (typeof OCASIOES)[number];
+export type Perfil = { estilos: string[]; niveis: Partial<Record<Ocasiao, number>>; sobre: string; nao_misturar_marcas: boolean };
+export const ESTILOS = ["Casual", "Streetwear", "Minimalista", "Esportivo", "Social", "Skate", "Vintage", "Alternativo"] as const;
+/** Nível de arrumação por ocasião, na mesma escala de 1 a 5 da ficha das peças. */
+export const NIVEIS_PADRAO: Record<Ocasiao, number> = { "Rolê": 2, Trabalho: 3, Encontro: 3, "Dia a dia": 2, Festa: 3 };
+export const PERFIL_PADRAO: Perfil = { estilos: [], niveis: NIVEIS_PADRAO, sobre: "", nao_misturar_marcas: true };
 export type Feedback = "curti" | "nada_a_ver" | "usei";
 export type Look = {
   id: string; tenis_id: string; titulo: string; motivo: string; ocasiao: string;
-  feedback: Feedback | null; pecas: string[];
+  feedback: Feedback | null; motivo_feedback?: Motivo | null; pecas: string[];
 };
 export const FICHA_VAZIA: Ficha = {
-  nome: "", categoria: "camiseta", cor_principal: "", cor_secundaria: "", estampa: "",
+  nome: "", marca: "", categoria: "camiseta", cor_principal: "", cor_secundaria: "", estampa: "",
   tecido: "", caimento: "", formalidade: 2, clima: ["ameno"],
 };
 
