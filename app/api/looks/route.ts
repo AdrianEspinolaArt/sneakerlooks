@@ -1,6 +1,6 @@
 import { autenticar, ErroApi, gastarCota, gemini, responderErro } from "@/lib/servidor";
 import { grupoEsportivo } from "@/lib/marcas";
-import { CLIMAS, diasParada, FORMALIDADE, MOTIVOS, NIVEIS_PADRAO, OCASIOES, PARTE_DE_BAIXO, PARTE_DE_CIMA, PERFIL_PADRAO, type Look, type Motivo, type Ocasiao, type Peca, type Perfil } from "@/lib/tipos";
+import { CLIMAS, diasParada, FORMALIDADE, MAXIMO, MOTIVOS, NIVEIS_PADRAO, OCASIOES, PARTE_DE_BAIXO, PARTE_DE_CIMA, PERFIL_PADRAO, type Look, type Motivo, type Ocasiao, type Peca, type Perfil } from "@/lib/tipos";
 
 export const maxDuration = 60;
 
@@ -87,7 +87,9 @@ ${historico.length ? `HISTÓRICO:\n${historico.join("\n")}` : ""}
 
 Regras:
 - Use somente códigos do acervo. Não invente peça.
-- Cada look tem exatamente uma calça ou shorts e pelo menos uma parte de cima. Boné e acessório só se somarem.
+- Cada look tem exatamente uma calça ou shorts e pelo menos uma parte de cima.
+- Boné, óculos, relógio, anel, pulseira e acessório são opcionais. Em cada look, avalie um tipo de cada vez e use o que somar, sem exagerar. Máximo por look: 1 boné, 1 óculos, 1 relógio, 2 anéis, 2 pulseiras.
+- Varie os acessórios entre os looks quando o acervo permitir. Óculos de sol pede programa de dia. Metal de relógio, anel e pulseira deve conversar entre si.
 - Moletom ou jaqueta por cima de camiseta só se o clima pedir.
 - O nível de arrumação manda mais que o estilo: prefira peças com formalidade próxima de ${nivel}. Se o acervo não tiver, use o que chega mais perto e diga no motivo o que falta.
 - Siga os estilos do cliente. Não force streetwear em quem não pediu.
@@ -101,13 +103,15 @@ ${perfil.nao_misturar_marcas ? "- Nunca misture marcas esportivas concorrentes n
 
     const vistos = new Set<string>();
     const validos = (Array.isArray(looks) ? looks : []).map((l) => {
-      const pecas = [...new Set(l.pecas ?? [])].map((c) => porCodigo.get(c)).filter((p): p is Peca => !!p);
+      const pecas = [...new Set(l.pecas ?? [])].map((c) => porCodigo.get(c)).filter((p): p is Peca => !!p)
+        // Passou do máximo do tipo (2 relógios, por exemplo): fica o primeiro e o look continua valendo.
+        .filter((p, i, l) => l.slice(0, i).filter((x) => x.categoria === p.categoria).length < (MAXIMO[p.categoria] ?? Infinity));
       return { titulo: String(l.titulo ?? "Look").slice(0, 60), motivo: String(l.motivo ?? "").slice(0, 400), pecas };
     }).filter(({ pecas }) => {
       const chave = pecas.map((p) => p.id).sort().join();
       const ok = pecas.filter((p) => PARTE_DE_BAIXO.includes(p.categoria)).length === 1
         && pecas.some((p) => PARTE_DE_CIMA.includes(p.categoria))
-        && pecas.filter((p) => p.categoria === "bone").length <= 1 && !vistos.has(chave)
+        && !vistos.has(chave)
         && (!perfil.nao_misturar_marcas || new Set([tenis, ...pecas].map(grupoEsportivo).filter(Boolean)).size <= 1);
       vistos.add(chave);
       return ok;

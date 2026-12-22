@@ -8,7 +8,7 @@ const schema = {
   properties: {
     nome: { type: "string", description: "Nome curto, até 5 palavras. Ex: Air Force 1 branco, Camiseta boxy preta" },
     marca: { type: "string", description: "Marca visível no logo, etiqueta ou modelo inconfundível. Vazio se não der para ter certeza" },
-    categoria: { type: "string", enum: Object.keys(CATEGORIAS) },
+    categoria: { type: "string", enum: Object.keys(CATEGORIAS), description: "acessorio é só para o que não tem tipo próprio: corrente, cinto, bolsa" },
     cor_principal: { type: "string" },
     cor_secundaria: { type: "string", description: "Vazio se for uma cor só" },
     estampa: { type: "string", description: "Ex: lisa, listrada, logo no peito, estampa grande nas costas" },

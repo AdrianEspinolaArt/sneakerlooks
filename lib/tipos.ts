@@ -1,11 +1,15 @@
 export const CATEGORIAS = {
   tenis: "Tênis", camiseta: "Camiseta", camisa: "Camisa", moletom: "Moletom", jaqueta: "Jaqueta",
-  calca: "Calça", shorts: "Shorts", bone: "Boné", acessorio: "Acessório",
+  calca: "Calça", shorts: "Shorts", bone: "Boné",
+  oculos: "Óculos", relogio: "Relógio", anel: "Anel", pulseira: "Pulseira", acessorio: "Acessório",
 } as const;
 export type Categoria = keyof typeof CATEGORIAS;
 
 export const PARTE_DE_CIMA: Categoria[] = ["camiseta", "camisa", "moletom", "jaqueta"];
 export const PARTE_DE_BAIXO: Categoria[] = ["calca", "shorts"];
+export const MIUDOS: Categoria[] = ["oculos", "relogio", "anel", "pulseira", "acessorio"];
+/** Máximo de peças do mesmo tipo em um look. */
+export const MAXIMO: Partial<Record<Categoria, number>> = { bone: 1, oculos: 1, relogio: 1, anel: 2, pulseira: 2, acessorio: 2 };
 export const CLIMAS = ["calor", "ameno", "frio"] as const;
 export const OCASIOES = ["Rolê", "Trabalho", "Encontro", "Dia a dia", "Festa"] as const;
 export const FORMALIDADE = ["Bem largado", "Casual", "Casual arrumado", "Social leve", "Social"];

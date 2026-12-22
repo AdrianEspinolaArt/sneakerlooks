@@ -88,7 +88,7 @@ async function aparar(png: Blob): Promise<Blob> {
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
   }
-  if ((x1 - x0) * (y1 - y0) < c.width * c.height * 0.01) throw new Error("O recorte não achou a peça na foto.");
+  if ((x1 - x0) * (y1 - y0) < c.width * c.height * 0.002) throw new Error("O recorte não achou a peça na foto.");
   const saida = tela(x1 - x0 + 1, y1 - y0 + 1);
   saida.getContext("2d")!.drawImage(c, -x0, -y0);
   return paraBlob(saida, "image/webp", 0.88);

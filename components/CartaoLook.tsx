@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { MOTIVOS, type Feedback, type Look, type Motivo, type Peca } from "@/lib/tipos";
+import { MIUDOS, MOTIVOS, type Feedback, type Look, type Motivo, type Peca } from "@/lib/tipos";
 
 const VOTOS: [Feedback, string][] = [["curti", "Curti"], ["nada_a_ver", "Nada a ver"], ["usei", "Usei hoje"]];
 
@@ -19,9 +19,9 @@ export default function CartaoLook({ look, pecas, fotos, aoVotar, recarregar }: 
   ];
   const direita: [Peca, number][] = [
     ...de("calca", "shorts").map((p) => [p, 3] as [Peca, number]),
-    ...de("acessorio").map((p) => [p, 0.9] as [Peca, number]),
-    ...(tenis ? [[tenis, 1.5] as [Peca, number]] : []),
   ];
+
+  const miudos = de(...MIUDOS);
 
   async function votar(f: Feedback) {
     const novo = look.feedback === f ? null : f;
@@ -48,7 +48,11 @@ export default function CartaoLook({ look, pecas, fotos, aoVotar, recarregar }: 
   );
   return (
     <article className="look">
-      <div className="chao"><div className="coluna">{esquerda.map(foto)}</div><div className="coluna">{direita.map(foto)}</div></div>
+      <div className="chao"><div className="coluna">{esquerda.map(foto)}</div><div className="coluna">
+        {direita.map(foto)}
+        {miudos.length > 0 && <div className="miudos">{miudos.map((p) => foto([p, 1]))}</div>}
+        {tenis && foto([tenis, 1.5])}
+      </div></div>
       <div className="info">
         <h2>{look.titulo}</h2>
         <p>{look.motivo}</p>
