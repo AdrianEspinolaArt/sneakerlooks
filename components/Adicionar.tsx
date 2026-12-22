@@ -72,6 +72,7 @@ export default function Adicionar({ uid, recarregar }: { uid: string; recarregar
     await recarregar();
   }
 
+  const andando = itens.filter((i) => ["fila", "recorte", "leitura"].includes(i.etapa)).length;
   const andamento = (i: Rascunho) => i.etapa === "fila" ? "Na fila" : i.etapa === "leitura" ? "Lendo a peça..."
     : i.pct !== undefined && i.pct < 100 ? `Baixando o recortador: ${i.pct}%` : "Tirando o fundo...";
 
@@ -79,10 +80,17 @@ export default function Adicionar({ uid, recarregar }: { uid: string; recarregar
     <div className="pilha" style={{ gap: "1.6rem" }}>
       <h1>Fotografe a peça sozinha</h1>
       <p>Use luz do dia e um fundo liso que contraste com ela. Tênis fica melhor de lado, roupa fica melhor esticada. Na primeira vez o site baixa o recortador, cerca de 100 MB, então use o Wi-Fi.</p>
-      <label className="soltar">
-        <input type="file" accept="image/*" multiple onChange={(e) => { receber(e.target.files); e.target.value = ""; }} />
-        <h2>Escolher fotos</h2><span>Pode mandar várias de uma vez</span>
-      </label>
+      <div className="origens">
+        <label className="soltar">
+          <input type="file" accept="image/*" multiple onChange={(e) => { receber(e.target.files); e.target.value = ""; }} />
+          <h2>Escolher da galeria</h2><span>Marque várias de uma vez</span>
+        </label>
+        <label className="soltar">
+          <input type="file" accept="image/*" capture="environment" onChange={(e) => { receber(e.target.files); e.target.value = ""; }} />
+          <h2>Tirar foto</h2><span>Uma por vez, e já entra na fila</span>
+        </label>
+      </div>
+      {andando > 0 && <p className="aviso" role="status">{andando === 1 ? "1 foto sendo preparada" : `${andando} fotos sendo preparadas, uma por vez`}. Pode ir adicionando mais e salvando as prontas. Deixe esta página aberta.</p>}
       {salvas > 0 && <p className="aviso" role="status">{salvas === 1 ? "1 peça salva" : `${salvas} peças salvas`} no acervo.</p>}
       {itens.map((i) => (
         <article className="rascunho" key={i.id}>

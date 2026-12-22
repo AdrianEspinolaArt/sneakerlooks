@@ -20,17 +20,29 @@ export async function reduzir(arquivo: Blob): Promise<Blob> {
   return paraBlob(c, "image/jpeg", 0.92);
 }
 
-/** Tira o fundo no próprio aparelho. A foto não sai daqui nesta etapa. */
+let operario: Worker | null = null;
+let ultimoId = 0;
+
+/** Tira o fundo no próprio aparelho, em segundo plano. A foto não sai daqui nesta etapa. */
 export async function recortar(foto: Blob, progresso?: (pct: number) => void): Promise<Blob> {
-  const { removeBackground } = await import("@imgly/background-removal");
-  const caminho = process.env.NEXT_PUBLIC_RECORTE_URL;
-  const png = await removeBackground(foto, {
-    ...(caminho ? { publicPath: caminho } : {}),
-    model: "isnet_fp16",
-    output: { format: "image/png" },
-    progress: (chave, atual, total) => {
-      if (chave.startsWith("fetch") && total) progresso?.(Math.round((atual / total) * 100));
-    },
+  const w = (operario ??= new Worker(new URL("./recorte.worker.ts", import.meta.url), { type: "module" }));
+  const id = ++ultimoId;
+  const png = await new Promise<Blob>((ok, no) => {
+    const limparOuvintes = () => { w.removeEventListener("message", ouvir); w.removeEventListener("error", quebrou); };
+    const ouvir = ({ data }: MessageEvent<{ id: number; pct?: number; png?: Blob; erro?: string }>) => {
+      if (data.id !== id) return;
+      if (data.pct !== undefined) return progresso?.(data.pct);
+      limparOuvintes();
+      if (data.png) ok(data.png); else no(new Error(data.erro));
+    };
+    const quebrou = (e: ErrorEvent) => {
+      limparOuvintes();
+      w.terminate(); operario = null; // a próxima foto começa com um novo
+      no(new Error(e.message || "O recortador parou."));
+    };
+    w.addEventListener("message", ouvir);
+    w.addEventListener("error", quebrou);
+    w.postMessage({ id, foto });
   });
   return aparar(png);
 }

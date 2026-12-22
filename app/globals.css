@@ -87,7 +87,8 @@ dialog { border: 0; padding: 1.2rem; margin: auto; width: min(560px, 100vw); max
 dialog::backdrop { background: rgb(0 0 0 / .6); }
 
 /* Adicionar */
-.soltar { position: relative; display: grid; place-content: center; justify-items: center; text-align: center; gap: .4rem; min-height: 210px; padding: 1.5rem; border: 3px dashed var(--tinta); }
+.origens { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.soltar { position: relative; display: grid; place-content: center; justify-items: center; text-align: center; gap: .4rem; min-height: 130px; padding: 1.2rem; border: 3px dashed var(--tinta); }
 .soltar:focus-within { outline: 3px solid var(--azul); outline-offset: 3px; }
 .soltar input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
 .rascunho { background: var(--papel); display: grid; }
